@@ -1,0 +1,373 @@
+/* ============================================================
+   SSE site — stage scaling, hash routing, page transitions and
+   everything that is generated from js/games.js
+   ============================================================ */
+(function () {
+  const stage = document.getElementById('stage');
+  const GAMES = window.SSE_GAMES || [];
+  const gameById = (id) => GAMES.find((g) => g.id === id);
+
+  /* ---------- scale the 1920x1080 stage to fit the window ---------- */
+  function fit() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `translate(${-960 * s}px, ${-540 * s}px) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* ---------- tiny DOM helper (uses textContent, so game text can never inject HTML) ---------- */
+  function h(tag, cls, text, attrs) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  // text with \n -> line breaks
+  function setLines(el, text) {
+    el.textContent = '';
+    String(text || '').split('\n').forEach((line, i) => {
+      if (i) el.appendChild(document.createElement('br'));
+      el.appendChild(document.createTextNode(line));
+    });
+  }
+
+  /* ---------- routes: #/  #/game/<id>  #/releases  #/join ---------- */
+  function parseHash() {
+    const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    const name = parts[0] || 'home';
+    if (name === 'game') {
+      const g = gameById(decodeURIComponent(parts[1] || '')) || null;
+      return g ? { name: 'game', id: g.id } : { name: 'home' };
+    }
+    if (name === 'releases' || name === 'join') return { name };
+    return { name: 'home' };
+  }
+  const hashOf = (r) => (r.name === 'home' ? '#/' : r.name === 'game' ? '#/game/' + encodeURIComponent(r.id) : '#/' + r.name);
+
+  /* ============================================================
+     RENDERERS (run just before a page is shown)
+     ============================================================ */
+
+  /* ---- popularity for "Top 3 most searched" (kept in this browser) ---- */
+  const HITS_KEY = 'sse-game-hits';
+  function getHits() { try { return JSON.parse(localStorage.getItem(HITS_KEY)) || {}; } catch (e) { return {}; } }
+  function addHit(id) {
+    try { const x = getHits(); x[id] = (x[id] || 0) + 1; localStorage.setItem(HITS_KEY, JSON.stringify(x)); } catch (e) {}
+  }
+
+  function renderPills() {
+    const wrap = document.getElementById('pills');
+    wrap.textContent = '';
+    const hits = getHits();
+    const top = GAMES.map((g, i) => ({ g, i }))
+      .sort((a, b) => (hits[b.g.id] || 0) - (hits[a.g.id] || 0) || a.i - b.i)
+      .slice(0, 3).map((x) => x.g);
+    for (let i = 0; i < 3; i++) {
+      const g = top[i];
+      const b = h('button', 'pill', g ? g.name : '', { type: 'button', 'data-step': String(5 + i), 'aria-label': g ? 'Open ' + g.name : 'No game yet' });
+      if (g) b.addEventListener('click', () => openGame(g.id));
+      else b.disabled = true;
+      wrap.appendChild(b);
+    }
+  }
+
+  function renderGame(id) {
+    const g = gameById(id);
+    if (!g) return;
+    document.getElementById('g-title').textContent = g.name;
+
+    const meta = document.getElementById('g-meta');
+    meta.textContent = '';
+    [[g.year, ''], [g.category, ''], [g.platforms, 'small']].filter((x) => x[0])
+      .forEach((x) => meta.appendChild(h('span', x[1], x[0])));
+
+    setLines(document.getElementById('g-desc'), g.description || 'More details about this game are coming soon.');
+
+    const ups = document.getElementById('g-updates');
+    ups.textContent = '';
+    (g.updates || []).slice(0, 2).forEach((u) => {
+      const row = h('div', 'g-update');
+      const ver = h('div', 'ver'); ver.append(h('b', '', u.version || ''), h('small', '', u.date || ''));
+      const txt = h('div', 'txt'); txt.append(h('b', '', u.title || ''), h('small', '', u.text || ''));
+      row.append(ver, txt);
+      ups.appendChild(row);
+    });
+    if (!(g.updates || []).length) ups.appendChild(h('p', 'g-empty', 'No updates yet.'));
+
+    const fill = (id, arr, empty) => {
+      const ul = document.getElementById(id); ul.textContent = '';
+      (arr && arr.length ? arr : [empty]).slice(0, 3).forEach((t) => ul.appendChild(h('li', '', t)));
+    };
+    fill('g-fixed', g.fixed, 'Nothing yet');
+    fill('g-issues', g.issues, 'None reported');
+
+    const mem = document.getElementById('g-members');
+    mem.textContent = '';
+    (g.team && g.team.length ? g.team : [{ name: 'unknown', role: 'Developer' }]).slice(0, 3).forEach((m, i) => {
+      const row = h('div', 'g-member');
+      row.setAttribute('data-step', String(5 + i));
+      const av = h('i', '', (m.name || '?').trim().charAt(0).toUpperCase());
+      const info = h('div'); info.append(h('b', '', m.name || 'unknown'), h('span', '', m.role || ''));
+      row.append(av, info);
+      mem.appendChild(row);
+    });
+
+    const img = document.getElementById('g-icon');
+    img.src = g.icon || 'assets/game-icon.png';
+    img.alt = g.name + ' icon';
+    document.title = g.name + ' — SSE';
+  }
+
+  function renderReleases() {
+    const fillList = (elId, status, stepBase) => {
+      const list = document.getElementById(elId);
+      list.textContent = '';
+      const games = GAMES.filter((g) => g.status === status);
+      if (!games.length) list.appendChild(h('p', 'g-empty', 'Nothing here yet.'));
+      games.forEach((g, i) => {
+        const c = h('article', 'r-card');
+        c.setAttribute('tabindex', '0');
+        c.setAttribute('role', 'link');
+        c.append(
+          h('h4', '', g.name),
+          h('span', 'genre', g.genre || ''),
+          h('span', 'badge ' + (status === 'soon' ? 'soon' : 'dev'), status === 'soon' ? 'COMING SOON' : 'In development')
+        );
+        const p = h('p'); setLines(p, g.blurb || ''); c.appendChild(p);
+        c.addEventListener('click', () => openGame(g.id));
+        c.addEventListener('keydown', (e) => { if (e.key === 'Enter') openGame(g.id); });
+        list.appendChild(c);
+      });
+    };
+    fillList('rel-soon', 'soon');
+    fillList('rel-dev', 'dev');
+  }
+
+  /* ============================================================
+     TRANSITIONS
+     ============================================================ */
+  const T = {
+    exitStagger: 62,   // delay between steps while leaving (top -> bottom)
+    exitDur: 520,
+    gap: 140,          // blank pause between pages (just the particles)
+    enterStagger: 105, // delay between steps while entering
+    enterDur: 760
+  };
+  const EASE_OUT = 'cubic-bezier(.22,.61,.36,1)';
+  const EASE_IN  = 'cubic-bezier(.45,0,.55,1)';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const stepOf = (el) => Number(el.dataset.step || 0);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const finished = (anims) => Promise.all(anims.map((a) => a.finished.catch(() => {})));
+
+  // leave: elements wipe away left -> right, blurring out, top to bottom
+  function leave(page) {
+    const els = [...page.querySelectorAll('[data-step]')];
+    const anims = [];
+    const lastStep = (panel) => {
+      const kids = [...panel.querySelectorAll('[data-step]')].map(stepOf);
+      return kids.length ? Math.max(...kids) + 1 : stepOf(panel);
+    };
+    els.forEach((el) => {
+      const isPanel = el.dataset.fx === 'panel';
+      const isIcon = el.dataset.fx === 'icon';
+      const delay = (isPanel ? lastStep(el) : stepOf(el)) * T.exitStagger;
+      let kf;
+      if (isPanel) kf = [{ opacity: 1 }, { opacity: 0 }];
+      else if (isIcon) kf = [
+        { opacity: 1, filter: 'brightness(1) blur(0px)' },
+        { opacity: 0.7, filter: 'brightness(.55) blur(0px)', offset: 0.35 },
+        { opacity: 0, filter: 'brightness(.45) blur(6px)' }
+      ];
+      else kf = [
+        { opacity: 1, clipPath: 'inset(-30px 0% -30px 0%)', filter: 'blur(0px)', transform: 'translateX(0)' },
+        { opacity: 0.85, filter: 'blur(1px)', offset: 0.25 },
+        { opacity: 0, clipPath: 'inset(-30px 0% -30px 100%)', filter: 'blur(7px)', transform: 'translateX(26px)' }
+      ];
+      anims.push(el.animate(kf, { duration: isPanel ? T.exitDur * 0.8 : T.exitDur, delay, easing: EASE_IN, fill: 'forwards' }));
+    });
+    return finished(anims).then(() => anims.forEach((a) => a.cancel()));
+  }
+
+  // enter: fade up out of a blur, staggered in reading order
+  function enter(page) {
+    const els = [...page.querySelectorAll('[data-step]')];
+    const anims = [];
+    els.forEach((el) => {
+      const isPanel = el.dataset.fx === 'panel';
+      const isIcon = el.dataset.fx === 'icon';
+      const delay = stepOf(el) * T.enterStagger;
+      let kf;
+      if (isPanel) kf = [{ opacity: 0 }, { opacity: 1 }];
+      else if (isIcon) kf = [
+        { opacity: 0, filter: 'brightness(.3) blur(8px)', transform: 'translateY(18px)' },
+        { opacity: 0.75, filter: 'brightness(.55) blur(2px)', transform: 'translateY(6px)', offset: 0.5 },
+        { opacity: 1, filter: 'brightness(1) blur(0px)', transform: 'translateY(0)' }
+      ];
+      else kf = [
+        { opacity: 0, filter: 'blur(9px)', transform: 'translateY(16px)' },
+        { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' }
+      ];
+      anims.push(el.animate(kf, { duration: isPanel ? T.enterDur * 0.8 : T.enterDur, delay, easing: EASE_OUT, fill: 'backwards' }));
+    });
+    return finished(anims);
+  }
+
+  /* ============================================================
+     NAVIGATION
+     ============================================================ */
+  let current = null;      // { name, id }
+  let busy = false;
+  const same = (a, b) => a && b && a.name === b.name && a.id === b.id;
+
+  const TITLES = { home: 'SSE — Sighswipe Entertainment', releases: 'Releases — SSE', join: 'Join SSE' };
+
+  function prepare(route) {
+    if (route.name === 'home') renderPills();
+    if (route.name === 'game') renderGame(route.id);
+    if (route.name === 'releases') renderReleases();
+  }
+
+  async function show(route) {
+    if (busy || same(route, current)) return;
+    busy = true;
+    const next = document.getElementById('page-' + route.name);
+
+    if (!reduce) {
+      if (current) {
+        const out = document.getElementById('page-' + current.name);
+        out.style.pointerEvents = 'none';
+        if (window.SSEBackground) window.SSEBackground.nudge();
+        await leave(out);
+        out.classList.remove('active');
+        out.style.pointerEvents = '';
+        await wait(T.gap);
+      }
+      prepare(route);
+      next.classList.add('active');
+      current = route;
+      await enter(next);
+    } else {
+      if (current) document.getElementById('page-' + current.name).classList.remove('active');
+      prepare(route);
+      next.classList.add('active');
+      current = route;
+    }
+    if (TITLES[route.name]) document.title = TITLES[route.name];
+    busy = false;
+
+    const wanted = parseHash();            // the hash may have changed while animating
+    if (!same(wanted, current)) show(wanted);
+  }
+
+  function go(route) {
+    const target = hashOf(route);
+    if (location.hash !== target) history.pushState(null, '', target);
+    show(route);
+  }
+  function openGame(id) { addHit(id); go({ name: 'game', id }); }
+
+  window.addEventListener('popstate', () => show(parseHash()));
+  window.addEventListener('hashchange', () => show(parseHash()));
+
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#/"]');
+    if (!a) return;
+    e.preventDefault();
+    const prev = location.hash; location.hash = a.getAttribute('href');
+    if (location.hash === prev) show(parseHash());
+  });
+
+  /* ============================================================
+     HOME: search with live suggestions
+     ============================================================ */
+  const searchForm = document.getElementById('search-form');
+  const searchInput = document.getElementById('search-input');
+  const resultsEl = document.getElementById('s-results');
+  let matches = [], active = -1;
+
+  function findMatches(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    return GAMES.filter((g) =>
+      [g.name, g.genre, g.category, g.year].filter(Boolean).join(' ').toLowerCase().includes(q)).slice(0, 5);
+  }
+  function drawResults() {
+    resultsEl.textContent = '';
+    matches.forEach((g, i) => {
+      const li = h('li', i === active ? 'on' : '', g.name, { role: 'option' });
+      li.appendChild(h('span', '', g.genre || g.category || ''));
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); pick(g); });
+      resultsEl.appendChild(li);
+    });
+    resultsEl.hidden = !matches.length;
+  }
+  function pick(g) {
+    searchInput.value = ''; matches = []; active = -1; drawResults(); searchInput.blur();
+    openGame(g.id);
+  }
+  searchInput.addEventListener('input', () => { matches = findMatches(searchInput.value); active = -1; drawResults(); });
+  searchInput.addEventListener('blur', () => setTimeout(() => { resultsEl.hidden = true; }, 120));
+  searchInput.addEventListener('focus', () => { if (matches.length) resultsEl.hidden = false; });
+  searchInput.addEventListener('keydown', (e) => {
+    if (!matches.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % matches.length; drawResults(); }
+    if (e.key === 'ArrowUp')   { e.preventDefault(); active = (active - 1 + matches.length) % matches.length; drawResults(); }
+    if (e.key === 'Escape')    { matches = []; drawResults(); }
+  });
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const hit = matches[active >= 0 ? active : 0] || findMatches(searchInput.value)[0];
+    if (hit) pick(hit);
+    else { searchForm.classList.remove('shake'); void searchForm.offsetWidth; searchForm.classList.add('shake'); }
+  });
+
+  /* ---------- Game page: report form ---------- */
+  const reportForm = document.getElementById('report-form');
+  const reportInput = document.getElementById('report-input');
+  reportForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!reportInput.value.trim()) return;
+    // Hook up your own backend here (fetch('/api/report', {...}))
+    console.log('[SSE] report for', current && current.id, ':', reportInput.value.trim());
+    reportInput.value = '';
+    reportInput.placeholder = 'Thanks! Your message was sent.';
+    setTimeout(() => (reportInput.placeholder = 'Report a bug or suggest a future update...'), 2600);
+  });
+
+  /* ---------- Join page: role selection + application ---------- */
+  const roleInput = document.getElementById('ap-role');
+  const applyForm = document.getElementById('apply-form');
+  const applyMsg = document.getElementById('apply-msg');
+  document.querySelectorAll('.j-card button[data-role]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      roleInput.value = btn.dataset.role;
+      document.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
+      btn.closest('.j-card').classList.add('selected');
+      document.getElementById('ap-name').focus();
+    });
+  });
+  applyForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = (text, err) => {
+      applyMsg.textContent = text; applyMsg.classList.toggle('err', !!err); applyMsg.classList.add('show');
+      clearTimeout(msg.t); msg.t = setTimeout(() => applyMsg.classList.remove('show'), 3200);
+    };
+    if (!roleInput.value) return msg('Please select a role above first.', true);
+    // Hook up your own backend here (fetch('/api/apply', {...}))
+    console.log('[SSE] application:', {
+      name: document.getElementById('ap-name').value,
+      role: roleInput.value,
+      link: document.getElementById('ap-link').value,
+      why: document.getElementById('ap-why').value
+    });
+    applyForm.reset();
+    document.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
+    msg('Application submitted — thank you!');
+  });
+
+  /* ---------- boot ---------- */
+  show(parseHash());
+})();

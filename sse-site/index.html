@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSE — Sighswipe Entertainment</title>
+  <meta name="description" content="Sighswipe Entertainment — look up our games, see upcoming releases and join the team." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Interactive particle background (drag it around) -->
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <!-- Everything below lives on a fixed 1920×1080 stage that is scaled to fit the window -->
+  <div class="stage" id="stage">
+
+    <!-- ===================== PAGE 1 · SEARCH / HOME ===================== -->
+    <section class="page" id="page-home" data-page="home" aria-label="Search">
+      <a class="nav nav-left" href="#/join" data-step="0">JOIN OUR TEAM</a>
+      <a class="nav nav-right" href="#/releases" data-step="0">RELEASES</a>
+
+      <h1 class="logo" data-step="1">SSE</h1>
+      <p class="tagline" data-step="2">SIGHSWIPE ENTERTAINMENT</p>
+
+      <form class="search" id="search-form" data-step="3" autocomplete="off">
+        <input id="search-input" type="text" placeholder="Look up a game made by SSE" aria-label="Look up a game made by SSE" spellcheck="false" />
+      </form>
+
+      <p class="top3" data-step="4">Top 3 most searched</p>
+      <ul class="s-results" id="s-results" role="listbox" hidden></ul>
+      <div class="pills" id="pills"></div>
+    </section>
+
+    <!-- ===================== PAGE 2 · GAME DETAIL (filled from js/games.js) ===================== -->
+    <section class="page" id="page-game" data-page="game" aria-label="Game">
+      <!-- left column -->
+      <div class="g-panel" data-fx="panel" data-step="1"></div>
+      <a class="g-back" href="#/" data-step="2"><svg viewBox="0 0 24 10" aria-hidden="true"><path d="M23 5H2M6 1L2 5l4 4" /></svg>Back to Search</a>
+      <h2 class="g-title" id="g-title" data-step="3"></h2>
+      <div class="g-meta" id="g-meta" data-step="4"></div>
+      <p class="g-desc" id="g-desc" data-step="5"></p>
+      <hr class="g-hr g-hr-white" style="top:459px;left:108px;width:852px" data-step="6" />
+      <h3 class="g-sub" data-step="6">Lastest updates</h3>
+      <hr class="g-hr g-hr-grey" style="top:521px;left:108px;width:852px" data-step="7" />
+      <div class="g-updates" id="g-updates" data-step="7"></div>
+
+      <hr class="g-hr g-hr-white" style="top:741px;left:106px;width:852px" data-step="9" />
+      <div class="g-col" style="left:106px" data-step="9">
+        <h4><i class="dot green"></i>FIXED</h4>
+        <ul id="g-fixed"></ul>
+      </div>
+      <div class="g-col" style="left:553px" data-step="9">
+        <h4><i class="dot red"></i>Known issues</h4>
+        <ul id="g-issues"></ul>
+      </div>
+
+      <hr class="g-hr g-hr-white" style="top:908px;left:80px;width:920px" data-step="10" />
+      <form class="g-report" id="report-form" data-step="10" autocomplete="off">
+        <input id="report-input" type="text" placeholder="Report a bug or suggest a future update..." aria-label="Report a bug or suggest a future update" />
+        <button type="submit">Send</button>
+      </form>
+
+      <!-- right column -->
+      <div class="g-icon" data-fx="icon" data-step="0"><img id="g-icon" src="assets/game-icon.png" alt="" draggable="false" /></div>
+      <div class="g-team" data-fx="panel" data-step="3"></div>
+      <h3 class="g-team-title" data-step="4">DEVELOPMENT TEAM</h3>
+      <hr class="g-hr g-hr-team" data-step="5" />
+      <div class="g-members" id="g-members"></div>
+    </section>
+
+    <!-- ===================== PAGE 3 · RELEASES ===================== -->
+    <section class="page" id="page-releases" data-page="releases" aria-label="Releases">
+      <div class="r-head" data-fx="panel" data-step="0"></div>
+      <h2 class="r-title" data-step="0">SSEOFFICIAL RELEASES</h2>
+      <p class="r-sub" data-step="1">Upcoming launches and active projects from Sighswipe Entertainment</p>
+      <a class="back-btn" href="#/" data-step="1"><svg viewBox="0 0 24 10" aria-hidden="true"><path d="M23 5H2M6 1L2 5l4 4" /></svg>Back to Search</a>
+
+      <!-- Releasing soon -->
+      <div class="r-panel" style="left:192px" data-fx="panel" data-step="2"></div>
+      <div class="r-heading" style="left:220px" data-step="2">
+        <svg class="ico green" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="34" rx="6"/><path d="M14 4v9M34 4v9M5 19h38M17 31l5 5 10-11"/></svg>
+        <h3>RELEASING SOON</h3>
+      </div>
+      <hr class="r-hr" style="left:221px;width:649px" data-step="3" />
+      <div class="r-list" id="rel-soon" style="left:221px" data-step="3"></div>
+
+      <!-- Currently in development -->
+      <div class="r-panel" style="left:1014px" data-fx="panel" data-step="3"></div>
+      <div class="r-heading" style="left:1040px" data-step="3">
+        <svg class="ico orange" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5L5 15l19 10 19-10zM5 24l19 10 19-10M5 33l19 10 19-10"/></svg>
+        <h3>CURRENTLY IN DEVELOPMENT</h3>
+      </div>
+      <hr class="r-hr" style="left:1043px;width:650px" data-step="4" />
+      <div class="r-list" id="rel-dev" style="left:1043px" data-step="4"></div>
+    </section>
+
+    <!-- ===================== PAGE 4 · JOIN ===================== -->
+    <section class="page" id="page-join" data-page="join" aria-label="Join the team">
+      <div class="j-head" data-fx="panel" data-step="0"></div>
+      <h2 class="j-title" data-step="0">JOIN SSE</h2>
+      <p class="j-sub" data-step="1">Before you submit an application, you need 2 years minimum of experience. No matter what role you choose</p>
+      <a class="back-btn" href="#/" data-step="1"><svg viewBox="0 0 24 10" aria-hidden="true"><path d="M23 5H2M6 1L2 5l4 4" /></svg>Back to Search</a>
+
+      <article class="j-card" style="left:192px" data-fx="panel" data-step="2">
+        <h3 data-step="3">3D Animation &amp; modeling</h3>
+        <span class="badge open" data-step="3">OPEN</span>
+        <p data-step="4">Create character models, rig skeletons, and animate smooth<br>movement and cutscenes for upcoming SSE games</p>
+        <em data-step="4">Remote • Flexible</em>
+        <button type="button" data-role="3D Animation &amp; modeling" data-step="5">Select Role <svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 5h21M18 1l4 4-4 4" /></svg></button>
+      </article>
+      <article class="j-card" style="left:725px" data-fx="panel" data-step="3">
+        <h3 data-step="4">3D Environment &amp; prop Artist</h3>
+        <span class="badge open" data-step="4">OPEN</span>
+        <p data-step="5">Create character models, rig skeletons, and animate smooth<br>movement and cutscenes for upcoming SSE games</p>
+        <em data-step="5">Remote • Flexible</em>
+        <button type="button" data-role="3D Environment &amp; prop Artist" data-step="6">Select Role <svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 5h21M18 1l4 4-4 4" /></svg></button>
+      </article>
+      <article class="j-card" style="left:1258px" data-fx="panel" data-step="4">
+        <h3 data-step="5">UI &amp; Sound designer</h3>
+        <span class="badge open" data-step="5">OPEN</span>
+        <p data-step="6">Create character models, rig skeletons, and animate smooth<br>movement and cutscenes for upcoming SSE games</p>
+        <em data-step="6">Remote • Flexible</em>
+        <button type="button" data-role="UI &amp; Sound designer" data-step="7">Select Role <svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 5h21M18 1l4 4-4 4" /></svg></button>
+      </article>
+
+      <form class="j-form" id="apply-form" data-fx="panel" data-step="6" autocomplete="off">
+        <h3 data-step="7"><i class="dot red"></i>APPLICATION</h3>
+        <input id="ap-name" type="text" placeholder="Your name" style="left:22px;width:313px" data-step="8" required />
+        <input id="ap-role" type="text" placeholder="Selected role (Click a role above to fill)" style="left:364px;width:313px" data-step="8" readonly required />
+        <input id="ap-link" type="text" placeholder="Portfolio link (Github, canva, google apps)" style="left:708px;width:313px" data-step="8" required />
+        <input id="ap-why" type="text" placeholder="Tell SSE why you want to help us make games (Optional)" style="left:22px;width:746px;top:123px" data-step="9" />
+        <button type="submit" data-step="9">Submit Application</button>
+        <p class="j-msg" id="apply-msg" role="status"></p>
+      </form>
+    </section>
+
+  </div>
+
+  <script src="js/games.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "sse-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sighswipe Entertainment site",
+  "scripts": { "start": "npx serve ." }
+}
