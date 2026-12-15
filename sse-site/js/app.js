@@ -104,7 +104,7 @@
 
     const mem = document.getElementById('g-members');
     mem.textContent = '';
-    (g.team && g.team.length ? g.team : [{ name: 'unknown', role: 'Developer' }]).slice(0, 3).forEach((m, i) => {
+    (g.team && g.team.length ? g.team : [{ name: 'unknown', role: 'Developer' }]).forEach((m, i) => {
       const row = h('div', 'g-member');
       row.setAttribute('data-step', String(5 + i));
       const av = h('i', '', (m.name || '?').trim().charAt(0).toUpperCase());
@@ -239,6 +239,8 @@
       if (current) {
         const out = document.getElementById('page-' + current.name);
         out.style.pointerEvents = 'none';
+        if (window.SSESound) SSESound.leave();
+        if (window.SSESound) SSESound.enter();
         if (window.SSEBackground) window.SSEBackground.nudge();
         await leave(out);
         out.classList.remove('active');
@@ -278,6 +280,14 @@
     e.preventDefault();
     const prev = location.hash; location.hash = a.getAttribute('href');
     if (location.hash === prev) show(parseHash());
+    const SOUND_TARGETS = 'a, button, .r-card, .s-results li';
+document.addEventListener('pointerdown', (e) => {
+  if (window.SSESound && e.target.closest(SOUND_TARGETS)) SSESound.click();
+});
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest(SOUND_TARGETS);
+  if (el && window.SSESound && !el.contains(e.relatedTarget)) SSESound.hover();
+});
   });
 
   /* ============================================================

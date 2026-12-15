@@ -280,7 +280,7 @@ hr{border:0}
 .g-updates .g-update{position:relative;left:0;top:0;width:852px;height:81px;margin-bottom:11px;border-bottom:3px solid #3a393c}
 .g-updates .g-update:last-child{border-bottom:0}
 .g-updates .g-update b,.g-updates .g-update small{display:block}
-.g-members{left:1144px;top:649px;width:426px;height:300px}
+.g-members{left:1144px;top:649px;width:668px;height:340px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#46454a transparent}
 .g-members .g-member{position:relative;left:0;margin-bottom:22px}
 .g-member:nth-child(1){height:75px}
 .g-members .g-member:nth-child(1){margin-bottom:24px}
