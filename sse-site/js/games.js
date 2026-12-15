@@ -62,7 +62,7 @@ window.SSE_GAMES = [
   },
   {
     id: 'unnamed-4',
-    name: 'Game name four',
+    name: 'Game name three',
     status: 'dev',
     genre: 'shooter',
     blurb: 'Action packed battle royale game'
