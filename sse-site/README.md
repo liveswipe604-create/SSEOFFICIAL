@@ -1,4 +1,4 @@
-# SSE — Sighswipe Entertainment
+# SSEOFFICIAL
 
 Static site, no build step. Open the folder in VS Code and either:
 

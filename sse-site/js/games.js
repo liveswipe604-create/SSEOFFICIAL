@@ -50,7 +50,6 @@ window.SSE_GAMES = [
     name: 'Rocket League',
     status: 'soon',
     genre: 'sports',
-
     year: '2026',
     category: 'Sports/Arcade',
     platforms: 'XBOX • PLAYSTATION • PC • MOBILE • NINTENDO SWITCH',
