@@ -48,7 +48,7 @@ window.SSE_GAMES = [
   {
     id: 'unnamed-2',
     name: 'Rocket League',
-    status: 'soon',
+    status: 'hidden',
     genre: 'sports',
     year: '2026',
     category: 'Sports/Arcade',
