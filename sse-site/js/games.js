@@ -24,10 +24,6 @@ window.SSE_GAMES = [
     name: 'Apex Legends',
     status: 'hidden',
     genre: 'FPS',
-    blurb: 
-      'free-to-play battle royale hero shooter developed by Respawn Entertainment and published by Electronic Arts.\n' + 
-      'where squads of unique characters combine ("Legends) combine\n' +
-      'fluid movement, gunplay, and tactical abilities to fight to be the last team standing.',
     year: '2026',
     category: 'FPS/Battle Royale',
     platforms: 'XBOX • PLAYSTATION • PC • MOBILE • NINTENDO SWITCH',
@@ -54,8 +50,7 @@ window.SSE_GAMES = [
     name: 'Rocket League',
     status: 'soon',
     genre: 'sports',
-    blurb: 
-      'fast-paced vehicular soccer game where rocket-powered cars boost, jump, and flip to knock a giant ball into the opponents goal blending arcade sports, physics-driven driving, car customization \n',
+
     year: '2026',
     category: 'Sports/Arcade',
     platforms: 'XBOX • PLAYSTATION • PC • MOBILE • NINTENDO SWITCH',
