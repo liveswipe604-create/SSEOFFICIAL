@@ -222,7 +222,7 @@
   let busy = false;
   const same = (a, b) => a && b && a.name === b.name && a.id === b.id;
 
-  const TITLES = { home: 'SSEOFFICIAL', releases: 'Releases — SSE', join: 'Join SSE' };
+  const TITLES = { home: 'SSEOFFICIAL', releases: 'SSE releases', join: 'Join SSE' };
 
   function prepare(route) {
     if (route.name === 'home') renderPills();
