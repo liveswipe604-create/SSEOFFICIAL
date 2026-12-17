@@ -1,5 +1,5 @@
 /* ============================================================
-   GAMES — add a new game by copying one block below and editing it.
+   YOUR GAMES — add a new game by copying one block below and editing it.
    Everything else (search, "Top 3" pills, the Releases page and the
    game's own info page) is generated from this list.
 
@@ -9,9 +9,9 @@
                'hidden'-> searchable + has a page, but not listed on Releases
    Optional (sensible placeholders are used when left out):
      genre        small grey line on the Releases card ("Shooter")
-     blurb        brief description of the game(use \n for a line break)
+     blurb        text on the Releases card (use \n for a line break)
      year, category, platforms   the little tag boxes on the game page
-     description  full description of the game (use \n to force a line break)
+     description  paragraph on the game page (use \n to force a line break)
      icon         image path, e.g. 'assets/my-game.png' (put the file in /assets)
      updates      [{ version, date, title, text }]   (the first 2 are shown)
      fixed        ['...']                            (first 3 shown)
@@ -20,7 +20,7 @@
    ============================================================ */
 window.SSE_GAMES = [
   {
-    id: 'unnamed-1',
+    id: 'Apex Legends',
     name: 'Apex Legends',
     status: 'hidden',
     genre: 'FPS',
@@ -46,7 +46,7 @@ window.SSE_GAMES = [
     ]
   },
   {
-    id: 'unnamed-2',
+    id: 'Rocket League',
     name: 'Rocket League',
     status: 'hidden',
     genre: 'sports',
@@ -75,7 +75,7 @@ window.SSE_GAMES = [
     ] 
   },
   {
-    id: 'unnamed-3',
+    id: 'Rainbow Six Siege',
     name: 'Rainbow Six Siege',
     status: 'soon',
     genre: 'Tactical shooter and first-person shooter',
@@ -105,7 +105,7 @@ window.SSE_GAMES = [
     ]
   },
   {
-    id: 'unnamed-4',
+    id: 'Peak',
     name: 'Peak',
     status: 'dev',
     genre: 'Co-op climbing, survival, and action-adventure.',

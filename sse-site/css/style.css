@@ -290,3 +290,20 @@ hr{border:0}
 .r-list .r-card{position:relative;flex:none;cursor:pointer;transition:border-color .2s, background .2s}
 .r-list .r-card:hover{border-color:#5a6280;background:rgba(42,46,60,.98)}
 .g-empty{font:600 20px/28px var(--fira);color:#8e8e93;letter-spacing:-.03em;padding:6px 0}
+
+/* ---------- Join page: horizontally scrolling role cards ---------- */
+.j-scroller{
+  left:188px;top:412px;width:1544px;height:396px;padding:4px 4px 0;
+  display:flex;gap:64px;align-items:flex-start;
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
+  overscroll-behavior-x:contain;touch-action:pan-x;cursor:grab;
+  scrollbar-width:thin;scrollbar-color:#5a5d6a #1a1b20;
+}
+.j-scroller.dragging{cursor:grabbing;scroll-snap-type:none}
+.j-scroller::-webkit-scrollbar{height:10px}
+.j-scroller::-webkit-scrollbar-track{background:#1a1b20;border-radius:5px}
+.j-scroller::-webkit-scrollbar-thumb{background:#5a5d6a;border-radius:5px}
+.j-scroller .j-card{position:relative;top:auto;left:auto;flex:none;scroll-snap-align:start}
+.j-scroller .j-card h3{max-width:410px;overflow:hidden;text-overflow:ellipsis}
+.j-card .badge.closed{left:32px;top:77px;font:500 17px/1 var(--pop);color:#f3b4b4;background:#4a2222;border:2px solid #7a4040;padding:7px 5px 6px;border-radius:5px}
+.j-card.closed button{opacity:.45;cursor:not-allowed}

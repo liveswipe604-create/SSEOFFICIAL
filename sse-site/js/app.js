@@ -106,7 +106,7 @@
     mem.textContent = '';
     (g.team && g.team.length ? g.team : [{ name: 'unknown', role: 'Developer' }]).forEach((m, i) => {
       const row = h('div', 'g-member');
-      row.setAttribute('data-step', String(5 + i));
+      row.setAttribute('data-step', String(Math.min(5 + i, 8)));
       const av = h('i', '', (m.name || '?').trim().charAt(0).toUpperCase());
       const info = h('div'); info.append(h('b', '', m.name || 'unknown'), h('span', '', m.role || ''));
       row.append(av, info);
@@ -228,6 +228,7 @@
     if (route.name === 'home') renderPills();
     if (route.name === 'game') renderGame(route.id);
     if (route.name === 'releases') renderReleases();
+    if (route.name === 'join') renderRoles();
   }
 
   async function show(route) {
@@ -280,14 +281,6 @@
     e.preventDefault();
     const prev = location.hash; location.hash = a.getAttribute('href');
     if (location.hash === prev) show(parseHash());
-    const SOUND_TARGETS = 'a, button, .r-card, .s-results li';
-document.addEventListener('pointerdown', (e) => {
-  if (window.SSESound && e.target.closest(SOUND_TARGETS)) SSESound.click();
-});
-document.addEventListener('mouseover', (e) => {
-  const el = e.target.closest(SOUND_TARGETS);
-  if (el && window.SSESound && !el.contains(e.relatedTarget)) SSESound.hover();
-});
   });
 
   /* ============================================================
@@ -351,14 +344,63 @@ document.addEventListener('mouseover', (e) => {
   const roleInput = document.getElementById('ap-role');
   const applyForm = document.getElementById('apply-form');
   const applyMsg = document.getElementById('apply-msg');
-  document.querySelectorAll('.j-card button[data-role]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      roleInput.value = btn.dataset.role;
-      document.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
-      btn.closest('.j-card').classList.add('selected');
-      document.getElementById('ap-name').focus();
+  const ROLES = window.SSE_ROLES || [];
+  const rolesBox = document.getElementById('roles');
+  const ARROW = 'Select Role <svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 5h21M18 1l4 4-4 4" /></svg>';
+
+  function renderRoles() {
+    rolesBox.textContent = '';
+    ROLES.forEach((r, i) => {
+      const closed = r.status === 'closed';
+      const base = 2 + Math.min(i, 2);                 // keeps the original stagger for the first cards
+      const card = h('article', 'j-card' + (closed ? ' closed' : '') + (roleInput.value === r.title ? ' selected' : ''));
+      card.dataset.fx = 'panel'; card.dataset.step = String(base);
+      const title = h('h3', '', r.title); title.dataset.step = String(base + 1);
+      const badge = h('span', 'badge ' + (closed ? 'closed' : 'open'), closed ? 'CLOSED' : 'OPEN'); badge.dataset.step = String(base + 1);
+      const p = h('p'); setLines(p, r.desc || ''); p.dataset.step = String(base + 2);
+      const where = h('em', '', r.location || 'Remote • Flexible'); where.dataset.step = String(base + 2);
+      const btn = h('button', '', null, { type: 'button' });
+      btn.innerHTML = ARROW;                            // fixed string, no user data
+      btn.dataset.role = r.title; btn.dataset.step = String(base + 3);
+      if (closed) btn.disabled = true;
+      card.append(title, badge, p, where, btn);
+      rolesBox.appendChild(card);
     });
+    rolesBox.scrollLeft = 0;
+  }
+
+  rolesBox.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-role]');
+    if (!btn || btn.disabled) return;
+    roleInput.value = btn.dataset.role;
+    rolesBox.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
+    btn.closest('.j-card').classList.add('selected');
+    document.getElementById('ap-name').focus();
   });
+
+    // (works anywhere on the Join page, except while the mouse is over a text box)
+  window.addEventListener('wheel', (e) => {
+    if (!current || current.name !== 'join') return;
+    if (e.target.closest('input, textarea')) return;
+    const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!d) return;
+    rolesBox.scrollLeft += e.deltaMode === 1 ? d * 40 : d;   // deltaMode 1 = mouse "lines"
+    e.preventDefault();
+  }, { passive: false });
+  (function dragScroll() {
+    let down = false, startX = 0, startL = 0, moved = 0;
+    rolesBox.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      down = true; moved = 0; startX = e.clientX; startL = rolesBox.scrollLeft;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - startX; moved = Math.max(moved, Math.abs(dx));
+      if (moved > 4) { rolesBox.classList.add('dragging'); rolesBox.scrollLeft = startL - dx / (parseFloat((stage.style.transform.match(/scale\(([^)]+)\)/) || [0, 1])[1]) || 1); }
+    });
+    window.addEventListener('pointerup', () => { down = false; rolesBox.classList.remove('dragging'); });
+  })();
+
   applyForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const msg = (text, err) => {
@@ -374,10 +416,18 @@ document.addEventListener('mouseover', (e) => {
       why: document.getElementById('ap-why').value
     });
     applyForm.reset();
-    document.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
+    rolesBox.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
     msg('Application submitted — thank you!');
   });
 
   /* ---------- boot ---------- */
   show(parseHash());
+  const SOUND_TARGETS = 'a, button, .r-card, .s-results li';
+document.addEventListener('pointerdown', (e) => {
+  if (window.SSESound && e.target.closest(SOUND_TARGETS)) SSESound.click();
+});
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest(SOUND_TARGETS);
+  if (el && window.SSESound && !el.contains(e.relatedTarget)) SSESound.hover();
+});
 })();
