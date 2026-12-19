@@ -401,22 +401,26 @@
     window.addEventListener('pointerup', () => { down = false; rolesBox.classList.remove('dragging'); });
   })();
 
-  applyForm.addEventListener('submit', (e) => {
+    applyForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = (text, err) => {
       applyMsg.textContent = text; applyMsg.classList.toggle('err', !!err); applyMsg.classList.add('show');
       clearTimeout(msg.t); msg.t = setTimeout(() => applyMsg.classList.remove('show'), 3200);
     };
     if (!roleInput.value) return msg('Please select a role above first.', true);
-    // Hook up your own backend here (fetch('/api/apply', {...}))
-    console.log('[SSE] application:', {
+    if (!window.SSEAuth.getUser()) {
+      msg('Please sign in first so we can contact you.', true);
+      return window.SSEAuth.openSignIn();
+    }
+    const { error } = await window.SSEAuth.saveApplication({
       name: document.getElementById('ap-name').value,
       role: roleInput.value,
       link: document.getElementById('ap-link').value,
       why: document.getElementById('ap-why').value
     });
+    if (error) return msg('Something went wrong: ' + error.message, true);
     applyForm.reset();
-    rolesBox.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
+    document.querySelectorAll('.j-card').forEach((c) => c.classList.remove('selected'));
     msg('Application submitted — thank you!');
   });
 
