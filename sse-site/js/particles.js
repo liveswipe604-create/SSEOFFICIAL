@@ -11,7 +11,7 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let W = 0, H = 0, DPR = 1;
-  let dust = [], specks = [], bokeh = [];
+  let dust = [], specks = [], bokeh = [], gameIcons = [];
   const pointer = { x: -9999, y: -9999, active: false, down: false, lx: 0, ly: 0, t: 0 };
   const gv = { x: 0, y: 0 };            // global "field" velocity from dragging (px/s)
   let lastT = performance.now();
@@ -58,6 +58,72 @@
     c.fillStyle = g; c.fillRect(0, 0, 256, 256);
   })();
 
+  /* -------- floating game icons (set SHOW_ICONS to false to turn them off) -------- */
+  const SHOW_ICONS = true;
+  const ICON_COUNT = 22;          // how many icons float around (at 1080p)
+  // what floats around:  'games'   = the game icons from games.js (each game's `icon` image)
+  //                      'symbols' = the little outline symbols (gamepad, sword, heart...)
+  //                      'mix'     = both
+  const ICON_MODE = 'games';
+  const GAME_ICON_COUNT = 12;     // how many when ICON_MODE is 'games' (the pictures are bigger, so fewer)
+
+  // simple outline icons drawn on a 24x24 grid: strokes (path strings) + optional circles [cx, cy, r]
+  const ICON_DEFS = {
+    gamepad: { d: ['M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.2a2.2 2.2 0 0 1-3.7.9L15 15H9l-2.2 3a2.2 2.2 0 0 1-3.7-.9l-1-4.2A4 4 0 0 1 6 8z', 'M8 10.5v3M6.5 12h3'], c: [[15.6, 11, 0.9], [17.8, 13.2, 0.9]] },
+    sword: { d: ['M19.5 4.5L10 14', 'M7.5 11.5l5 5', 'M9 15l-4 4'], c: [[4.2, 19.8, 1.2]] },
+    heart: { d: ['M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.4-7 10-7 10z'] },
+    star: { d: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'] },
+    dice: { d: ['M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z'], c: [[8.5, 8.5, 1], [15.5, 8.5, 1], [12, 12, 1], [8.5, 15.5, 1], [15.5, 15.5, 1]] },
+    crown: { d: ['M3.5 18.5l-1-10 5.5 4.5L12 6l4 7 5.5-4.5-1 10z', 'M4 21h16'] },
+    shield: { d: ['M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z', 'M12 7v10'] },
+    skull: { d: ['M12 3a7 7 0 0 0-7 7c0 2.4 1.2 4 3 5v3h8v-3c1.8-1 3-2.6 3-5a7 7 0 0 0-7-7z', 'M10.5 18v-2.5M13.5 18v-2.5'], c: [[9, 10.5, 1.6], [15, 10.5, 1.6]] },
+    potion: { d: ['M10 3h4', 'M10.5 3v5L5.5 17.5A2.5 2.5 0 0 0 7.7 21h8.6a2.5 2.5 0 0 0 2.2-3.5L13.5 8V3', 'M8 15h8'] },
+    coin: { d: ['M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4'], c: [[12, 12, 8.5]] },
+    trophy: { d: ['M8 4h8v6a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 14v4', 'M8.5 20.5h7'] },
+    gem: { d: ['M6 4h12l4 5-10 12L2 9z', 'M2 9h20', 'M9 4l-2 5 5 12', 'M15 4l2 5-5 12'] },
+    headset: { d: ['M4 14v-2a8 8 0 0 1 16 0v2', 'M4 14h3v5H4z', 'M17 14h3v5h-3z'] },
+    ghost: { d: ['M5 20V11a7 7 0 0 1 14 0v9l-2.5-2-2 2-2.5-2-2.5 2-2-2z'], c: [[9.5, 11, 1.1], [14.5, 11, 1.1]] }
+  };
+  const ICON_NAMES = Object.keys(ICON_DEFS);
+  const iconSprites = {};
+  (function buildIcons() {
+    ICON_NAMES.forEach((name) => {
+      const def = ICON_DEFS[name];
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d');
+      x.scale(128 / 24, 128 / 24);
+      x.lineWidth = 1.5; x.lineJoin = 'round'; x.lineCap = 'round';
+      x.strokeStyle = '#fff'; x.fillStyle = 'rgba(255,255,255,0.10)';
+      def.d.forEach((d) => { const path = new Path2D(d); x.fill(path); x.stroke(path); });
+      (def.c || []).forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.stroke(); });
+      iconSprites[name] = c;
+    });
+  })();
+
+  // the game icons: pulled from games.js, turned into small rounded thumbnails
+  const gameSprites = [];                       // [{ c: canvas, w, h }]
+  (function loadGameSprites() {
+    if (!SHOW_ICONS || ICON_MODE === 'symbols') return;
+    const list = [];
+    (window.SSE_GAMES || []).forEach((g) => { if (g && g.icon && !list.includes(g.icon)) list.push(g.icon); });
+    if (!list.length) list.push('assets/game-icon.png');
+    list.forEach((src) => {
+      const img = new Image();
+      img.onload = () => {
+        const w = 192, h = Math.round(w * img.naturalHeight / img.naturalWidth), r = 30;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        x.beginPath();
+        x.moveTo(r, 0); x.arcTo(w, 0, w, h, r); x.arcTo(w, h, 0, h, r); x.arcTo(0, h, 0, 0, r); x.arcTo(0, 0, w, 0, r); x.closePath();
+        x.save(); x.clip(); x.drawImage(img, 0, 0, w, h); x.restore();
+        x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,0.75)'; x.stroke();
+        gameSprites.push({ c, w, h });
+      };
+      img.src = src;
+    });
+  })();
+
   /* -------- setup -------- */
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -69,7 +135,7 @@
 
   function build() {
     const area = (W * H) / (1920 * 1080);
-    dust = []; specks = []; bokeh = [];
+    dust = []; specks = []; bokeh = []; gameIcons = [];
 
     // fine dust: ~1400 at 1080p, weighted towards the bright cloud
     const nDust = Math.round(2100 * area);
@@ -101,6 +167,26 @@
         ph: Math.random() * 6.28, tw: rand(0.3, 1.2),
         px: 0, py: 0
       });
+    }
+
+    // floating game icons (same drift / parallax / drag / hover rules as the particles)
+    if (SHOW_ICONS) {
+      const nIcons = Math.round((ICON_MODE === 'games' ? GAME_ICON_COUNT : ICON_COUNT) * area);
+      for (let i = 0; i < nIcons; i++) {
+        const z = rand(0.5, 1.2);
+        const base = rand(-0.35, 0.35);
+        const kind = ICON_MODE === 'games' ? 'game' : ICON_MODE === 'symbols' ? 'symbol' : (i % 2 ? 'game' : 'symbol');
+        gameIcons.push({
+          x: Math.random() * W, y: Math.random() * H, z, kind, gi: i,
+          name: ICON_NAMES[i % ICON_NAMES.length],
+          size: (kind === 'game' ? rand(70, 120) : rand(46, 88)) * (0.7 + z * 0.4),
+          a: kind === 'game' ? rand(0.28, 0.5) : rand(0.30, 0.55),
+          vx: rand(-9, 9), vy: rand(-10, 5),
+          ph: Math.random() * 6.28,
+          rot: rand(-0.6, 0.6), spin: base, base,
+          px: 0, py: 0
+        });
+      }
     }
 
     // big soft bokeh discs
@@ -197,6 +283,34 @@
       ctx.drawImage(p.soft ? soft : sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
+
+    // game icons
+    for (let i = 0; i < gameIcons.length; i++) {
+      const p = gameIcons[i];
+      step(p, dt, now, p.size, 0.8);
+      // spin: shoved by the pointer / dragged field, then eases back to its own slow spin
+      p.spin += (p.px * 0.006 + gv.x * 0.00006 * p.z) * dt * 60;
+      p.spin += (p.base - p.spin) * (1 - Math.exp(-dt * 1.2));
+      p.spin = Math.max(-7, Math.min(7, p.spin));
+      p.rot += p.spin * dt;
+      // glow a little when the pointer is close
+      let boost = 0;
+      if (pointer.active) {
+        const dx = p.x - pointer.x, dy = p.y - pointer.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 170) boost = (1 - d / 170) * 0.45;
+      }
+      const bob = 0.9 + 0.1 * Math.sin(now * 0.0012 + p.ph);
+      ctx.globalAlpha = Math.min(1, (p.a + boost) * bob);
+      const cs = Math.cos(p.rot) * DPR, sn = Math.sin(p.rot) * DPR;
+      ctx.setTransform(cs, sn, -sn, cs, p.x * DPR, p.y * DPR);
+      if (p.kind === 'game') {
+        const sp = gameSprites.length ? gameSprites[p.gi % gameSprites.length] : null;
+        if (sp) { const w = p.size, h = p.size * sp.h / sp.w; ctx.drawImage(sp.c, -w / 2, -h / 2, w, h); }
+      } else {
+        ctx.drawImage(iconSprites[p.name], -p.size / 2, -p.size / 2, p.size, p.size);
+      }
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     // specks with dark outline
     for (let i = 0; i < specks.length; i++) {

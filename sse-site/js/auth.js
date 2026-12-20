@@ -33,7 +33,7 @@
     openBtn.textContent = user ? 'Sign out' : 'Sign in';
   }
   sb.auth.getSession().then(({ data }) => { user = data.session?.user || null; paintButton(); });
-  sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintButton(); });
+    sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintButton(); window.dispatchEvent(new Event('sse-auth')); });
 
   openBtn.onclick = async () => {
     if (user) { await sb.auth.signOut(); return; }
@@ -60,6 +60,7 @@
 
   // used by the Apply form in app.js
   window.SSEAuth = {
+        client: sb,
     getUser: () => user,
     openSignIn: () => { setMode('signin'); modal.hidden = false; },
     async saveApplication({ name, role, link, why }) {

@@ -348,28 +348,140 @@
   const rolesBox = document.getElementById('roles');
   const ARROW = 'Select Role <svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 5h21M18 1l4 4-4 4" /></svg>';
 
+    /* ---- role groups: tabs on top, vertical "next group" dividers between cards ---- */
+  const tabsBox = document.getElementById('role-tabs');
+  let groups = [];            // [{ name, first (card element), start (px), tab }]
+  let pill = null, activeIdx = -1, lockIdx = null;
+
   function renderRoles() {
     rolesBox.textContent = '';
-    ROLES.forEach((r, i) => {
-      const closed = r.status === 'closed';
-      const base = 2 + Math.min(i, 2);                 // keeps the original stagger for the first cards
-      const card = h('article', 'j-card' + (closed ? ' closed' : '') + (roleInput.value === r.title ? ' selected' : ''));
-      card.dataset.fx = 'panel'; card.dataset.step = String(base);
-      const title = h('h3', '', r.title); title.dataset.step = String(base + 1);
-      const badge = h('span', 'badge ' + (closed ? 'closed' : 'open'), closed ? 'CLOSED' : 'OPEN'); badge.dataset.step = String(base + 1);
-      const p = h('p'); setLines(p, r.desc || ''); p.dataset.step = String(base + 2);
-      const where = h('em', '', r.location || 'Remote • Flexible'); where.dataset.step = String(base + 2);
-      const btn = h('button', '', null, { type: 'button' });
-      btn.innerHTML = ARROW;                            // fixed string, no user data
-      btn.dataset.role = r.title; btn.dataset.step = String(base + 3);
-      if (closed) btn.disabled = true;
-      card.append(title, badge, p, where, btn);
-      rolesBox.appendChild(card);
+    tabsBox.textContent = '';
+    const order = (window.SSE_ROLE_GROUPS || []).slice();
+    if (!order.length) order.push('Roles');
+    const groupOf = (r) => (order.includes(r.group) ? r.group : order[order.length - 1]);
+    const used = order.filter((g) => ROLES.some((r) => groupOf(r) === g));
+
+    pill = h('i', 'j-tab-pill no-anim');
+    tabsBox.appendChild(pill);
+    groups = [];
+    let i = 0;
+    used.forEach((name, gi) => {
+      const tab = h('button', 'j-tab', name, { type: 'button', role: 'tab' });
+      tab.dataset.step = '2';
+      tab.addEventListener('click', () => goToGroup(gi, true));
+      tabsBox.appendChild(tab);
+      const g = { name, first: null, start: 0, tab };
+      groups.push(g);
+
+      ROLES.filter((r) => groupOf(r) === name).forEach((r) => {
+        const closed = r.status === 'closed';
+        const base = 2 + Math.min(i++, 2);               // keeps the original stagger for the first cards
+        const card = h('article', 'j-card' + (closed ? ' closed' : '') + (roleInput.value === r.title ? ' selected' : ''));
+        card.dataset.fx = 'panel'; card.dataset.step = String(base);
+        const title = h('h3', '', r.title); title.dataset.step = String(base + 1);
+        const badge = h('span', 'badge ' + (closed ? 'closed' : 'open'), closed ? 'CLOSED' : 'OPEN'); badge.dataset.step = String(base + 1);
+        const p = h('p'); setLines(p, r.desc || ''); p.dataset.step = String(base + 2);
+        const where = h('em', '', r.location || 'Remote • Flexible'); where.dataset.step = String(base + 2);
+        const btn = h('button', '', null, { type: 'button' });
+        btn.innerHTML = ARROW;                            // fixed string, no user data
+        btn.dataset.role = r.title; btn.dataset.step = String(base + 3);
+        if (closed) btn.disabled = true;
+        card.append(title, badge, p, where, btn);
+        rolesBox.appendChild(card);
+        if (!g.first) g.first = card;
+      });
+
+      // vertical divider after the last card of this group: names the NEXT group
+      if (gi < used.length - 1) {
+        const next = used[gi + 1];
+        const d = h('div', 'j-divider', null, { 'aria-hidden': 'true' });
+        d.dataset.next = String(gi + 1);
+        d.append(h('i', 'ln'), h('span', '', next), h('i', 'ln'));
+        d.dataset.step = '5';
+        rolesBox.appendChild(d);
+      }
     });
-    rolesBox.scrollLeft = 0;
+    spacer = h('div', 'j-spacer');
+    rolesBox.appendChild(spacer);
+    rolesBox.scrollLeft = 0; target = 0; lastSet = 0; lockIdx = null; activeIdx = -1;
+    measure(); placePill(false); updateActive(true);
+  }
+  let spacer = null;
+
+  // read the real positions (only possible while the page is visible)
+  function measure() {
+    if (!rolesBox.offsetParent || !groups.length) return false;
+    groups.forEach((g) => { g.start = g.first ? g.first.offsetLeft - 4 : 0; });
+    // extra room at the end so even the last group can be scrolled to the left edge
+    const need = groups[groups.length - 1].start + rolesBox.clientWidth;
+    const base = rolesBox.scrollWidth - spacer.offsetWidth;      // content width without the spacer
+    spacer.style.width = Math.max(0, need - base) + 'px';
+    return true;
+  }
+  function placePill(animate) {
+    const g = groups[Math.max(0, activeIdx)];
+    if (!pill || !g || !g.tab.offsetWidth) return;
+    pill.classList.toggle('no-anim', !animate);
+    pill.style.width = g.tab.offsetWidth + 'px';
+    pill.style.transform = 'translateX(' + g.tab.offsetLeft + 'px)';
+  }
+  function setActive(idx, instant) {
+    if (idx === activeIdx) return;
+    const first = activeIdx < 0;
+    activeIdx = idx;
+    groups.forEach((g, k) => {
+      g.tab.classList.toggle('on', k === idx);
+      g.tab.setAttribute('aria-selected', k === idx ? 'true' : 'false');
+    });
+    placePill(!instant && !first);
+    const t = groups[idx].tab;
+    if (!instant && !first) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
+  }
+  function updateActive(instant) {
+    if (!groups.length) return;
+    let idx = 0;
+    const s = rolesBox.scrollLeft;
+    groups.forEach((g, k) => { if (g.start <= s + 200) idx = k; });
+    setActive(lockIdx !== null ? lockIdx : idx, instant);
+  }
+
+  /* ---- smooth wheel / tab-click scrolling (eased, no snapping) ---- */
+  let target = 0, lastSet = 0, raf = 0;
+  const maxScroll = () => Math.max(0, rolesBox.scrollWidth - rolesBox.clientWidth);
+  const clamp = (x) => Math.max(0, Math.min(maxScroll(), x));
+  function tick() {
+    const cur = rolesBox.scrollLeft, diff = target - cur;
+    if (Math.abs(diff) < 1) {
+      rolesBox.scrollLeft = target; lastSet = rolesBox.scrollLeft; raf = 0; lockIdx = null; updateActive();
+      return;
+    }
+    let step = diff * 0.16;
+    if (Math.abs(step) < 1) step = Math.sign(diff);
+    rolesBox.scrollLeft = cur + step; lastSet = rolesBox.scrollLeft;
+    raf = requestAnimationFrame(tick);
+  }
+  function glideTo(x) { target = clamp(x); if (!raf) raf = requestAnimationFrame(tick); }
+  function goToGroup(i, fromTab) {
+    if (!measure() || !groups[i]) return;
+    lockIdx = i; setActive(i);
+    glideTo(groups[i].start);
+  }
+  let uiTick = 0;
+  rolesBox.addEventListener('scroll', () => {
+    if (Math.abs(rolesBox.scrollLeft - lastSet) > 2) {       // scrolled by drag / touch / keyboard
+      target = rolesBox.scrollLeft; lockIdx = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    if (!uiTick) uiTick = requestAnimationFrame(() => { uiTick = 0; updateActive(); });
+  }, { passive: true });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => { if (measure()) { placePill(false); updateActive(true); } }).observe(rolesBox);
+    new ResizeObserver(() => { placePill(false); }).observe(tabsBox);
   }
 
   rolesBox.addEventListener('click', (e) => {
+    const div = e.target.closest('.j-divider');
+    if (div) { if (!dragMoved) goToGroup(Number(div.dataset.next)); return; }
     const btn = e.target.closest('button[data-role]');
     if (!btn || btn.disabled) return;
     roleInput.value = btn.dataset.role;
@@ -378,30 +490,34 @@
     document.getElementById('ap-name').focus();
   });
 
-    // (works anywhere on the Join page, except while the mouse is over a text box)
+  // mouse wheel / trackpad scrolls the row sideways; click-and-drag also works
+  // (works anywhere on the Join page, except while the mouse is over a text box)
   window.addEventListener('wheel', (e) => {
     if (!current || current.name !== 'join') return;
-    if (e.target.closest('input, textarea')) return;
+    if (e.target.closest('input, textarea, #admin-panel, .auth-modal')) return;
     const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (!d) return;
-    rolesBox.scrollLeft += e.deltaMode === 1 ? d * 40 : d;   // deltaMode 1 = mouse "lines"
+    if (!raf) target = rolesBox.scrollLeft;
+    lockIdx = null;
+    glideTo(target + (e.deltaMode === 1 ? d * 40 : d));   // deltaMode 1 = mouse "lines"
     e.preventDefault();
   }, { passive: false });
+  let dragMoved = false;
   (function dragScroll() {
     let down = false, startX = 0, startL = 0, moved = 0;
     rolesBox.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button')) return;
-      down = true; moved = 0; startX = e.clientX; startL = rolesBox.scrollLeft;
+      down = true; moved = 0; dragMoved = false; startX = e.clientX; startL = rolesBox.scrollLeft;
     });
     window.addEventListener('pointermove', (e) => {
       if (!down) return;
       const dx = e.clientX - startX; moved = Math.max(moved, Math.abs(dx));
-      if (moved > 4) { rolesBox.classList.add('dragging'); rolesBox.scrollLeft = startL - dx / (parseFloat((stage.style.transform.match(/scale\(([^)]+)\)/) || [0, 1])[1]) || 1); }
+      if (moved > 4) { dragMoved = true; rolesBox.classList.add('dragging'); rolesBox.scrollLeft = startL - dx / (parseFloat((stage.style.transform.match(/scale\(([^)]+)\)/) || [0, 1])[1]) || 1); }
     });
-    window.addEventListener('pointerup', () => { down = false; rolesBox.classList.remove('dragging'); });
+    window.addEventListener('pointerup', () => { down = false; rolesBox.classList.remove('dragging'); setTimeout(() => { dragMoved = false; }, 0); });
   })();
 
-    applyForm.addEventListener('submit', async (e) => {
+applyForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = (text, err) => {
       applyMsg.textContent = text; applyMsg.classList.toggle('err', !!err); applyMsg.classList.add('show');
