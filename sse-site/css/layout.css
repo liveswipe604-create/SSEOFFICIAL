@@ -1,0 +1,128 @@
+
+html,body{height:100%}
+.stage{left:0;top:0;width:100%;height:100%;transform:none !important}
+
+.page{
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;scrollbar-width:none;
+  padding:16px 14px calc(40px + env(safe-area-inset-bottom));
+}
+.page::-webkit-scrollbar{display:none}
+.page.active{display:flex;flex-direction:column;gap:14px}
+#page-game,#page-releases,#page-join{pointer-events:auto}   /* so empty space scrolls the page */
+
+/* every piece of a page becomes a normal block in the column (the desktop pixel positions are switched off) */
+.page > *{position:relative !important;left:auto !important;top:auto !important;right:auto !important;bottom:auto !important;flex:none;max-width:100%}
+
+/* ---------------- HOME ---------------- */
+#page-home.active{align-items:center;padding-top:70px}
+#page-home .nav{
+  position:absolute !important;top:16px !important;
+  font-size:clamp(11px,3.7vw,16px);line-height:24px;-webkit-text-stroke:1.2px #fff;letter-spacing:1px;
+}
+#page-home .nav-left{left:14px !important}
+#page-home .nav-right{right:14px !important}
+#page-home .nav::after{height:2px;bottom:-2px;box-shadow:0 0 6px rgba(120,180,255,.9)}
+#page-home .logo{
+  margin-top:auto;width:100%;font-size:clamp(78px,28vw,150px);line-height:1.15;scale:1.04 1;
+  text-shadow:2.40px 0.00px 0 #fff,2.22px 0.92px 0 #fff,1.70px 1.70px 0 #fff,0.92px 2.22px 0 #fff,0.00px 2.40px 0 #fff,-0.92px 2.22px 0 #fff,-1.70px 1.70px 0 #fff,-2.22px 0.92px 0 #fff,-2.40px 0.00px 0 #fff,-2.22px -0.92px 0 #fff,-1.70px -1.70px 0 #fff,-0.92px -2.22px 0 #fff,-0.00px -2.40px 0 #fff,0.92px -2.22px 0 #fff,1.70px -1.70px 0 #fff,2.22px -0.92px 0 #fff,1.20px 0.00px 0 #fff,1.04px 0.60px 0 #fff,0.60px 1.04px 0 #fff,0.00px 1.20px 0 #fff,-0.60px 1.04px 0 #fff,-1.04px 0.60px 0 #fff,-1.20px 0.00px 0 #fff,-1.04px -0.60px 0 #fff,-0.60px -1.04px 0 #fff,-0.00px -1.20px 0 #fff,0.60px -1.04px 0 #fff,1.04px -0.60px 0 #fff,0 0 6px rgba(60,140,255,.95),0 0 16px rgba(30,110,255,.8),0 0 32px rgba(20,90,230,.5);
+}
+#page-home .tagline{width:100%;height:auto;font-size:clamp(11px,3.5vw,20px);line-height:1.5;letter-spacing:.2em;padding-left:.2em}
+#page-home .search{width:min(100%,520px);height:54px;margin-top:10px}
+.search input{padding:0 22px;border-radius:27px;font-size:16px}
+#page-home .top3{width:100%;height:auto;font-size:16px;line-height:1.4;margin-top:8px}
+#page-home .s-results{position:relative !important;width:min(100%,520px);font-size:16px;border-radius:18px}
+.s-results li{padding:14px 20px}
+.s-results li span{font-size:14px}
+#page-home .pills{display:flex;flex-direction:column;gap:10px;width:min(100%,520px);margin-bottom:auto}
+.pills .pill{position:relative !important;left:auto !important;top:auto !important;width:100%;height:52px;border-radius:26px;font-size:17px;padding:0 20px}
+.pills .pill:empty{display:none}
+
+/* ---------------- GAME ---------------- */
+#page-game > *{order:10}
+#page-game .g-panel{
+  position:fixed !important;left:0 !important;top:0 !important;right:0 !important;bottom:0 !important;
+  width:auto;height:auto;border-radius:0;background:rgba(10,10,14,.94);order:0;
+}
+#page-game .g-team{display:none}
+#page-game .g-back{order:1;align-self:flex-start;height:38px;font-size:21px}
+#page-game .g-icon{order:2;align-self:center;width:min(100%,380px);height:auto;aspect-ratio:531/460;border-radius:18px}
+#page-game .g-title{order:3;font-size:40px;line-height:44px;white-space:normal;letter-spacing:-.03em}
+#page-game .g-meta{order:4;flex-wrap:wrap;height:auto;align-self:flex-start}
+.g-meta span,.g-meta span.small{min-width:0;padding:8px 12px;font-size:13px;white-space:normal}
+.g-meta span.small{font-size:11px}
+#page-game .g-desc{order:5;width:100%;max-height:none;overflow:visible;white-space:normal;font-size:19px;line-height:27px}
+.g-hr{width:100% !important}
+.g-sub{font-size:22px;line-height:28px}
+.g-updates{width:100% !important;height:auto}
+.g-updates .g-update{display:flex;gap:16px;width:100%;height:auto;min-height:0;padding-bottom:12px;margin-bottom:12px}
+.g-update .ver,.g-update .txt{position:static !important}
+.g-update .ver{flex:none;width:96px}
+.g-update .txt{flex:1;min-width:0}
+.g-update small,.g-update .ver small{white-space:normal}
+.g-col{width:100% !important;height:auto}
+.g-col li{height:auto;min-height:35px;padding-bottom:8px;font-size:18px;line-height:24px;white-space:normal}
+.g-report{width:100%;height:auto;display:flex;gap:8px}
+.g-report input,.g-report button{position:static;height:50px}
+.g-report input{flex:1;min-width:0;width:auto;font-size:16px}
+.g-report button{flex:none;width:92px;font-size:19px}
+.g-team-title{font-size:34px;line-height:40px;white-space:normal}
+.g-hr-team{width:100% !important}
+.g-members{width:100% !important;height:auto;max-height:none;overflow:visible}
+.g-members .g-member{width:100%;height:auto;min-height:75px;padding-bottom:10px}
+.g-member:nth-child(1){height:auto}
+
+/* ---------------- RELEASES ---------------- */
+#page-releases > *{order:10}
+.r-head,.r-panel,.j-head{display:none}
+#page-releases .back-btn{order:1;align-self:flex-start;width:auto;height:40px;padding:0 16px;font-size:21px}
+#page-releases .r-title{order:2;font-size:32px;line-height:36px;white-space:normal}
+#page-releases .r-sub{order:3;font-size:16px;line-height:22px;white-space:normal}
+.r-heading{height:auto;gap:10px;margin-top:14px}
+.r-heading h3{font-size:26px;line-height:32px;white-space:normal}
+.ico{width:28px;height:28px}
+.ico.orange{width:30px;height:30px;margin-left:-2px}
+.r-hr{width:100% !important}
+.r-list{width:100% !important;max-height:none;overflow:visible}
+.r-card{width:100%;height:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.r-card h4{position:static;font-size:22px;line-height:28px;white-space:normal}
+.r-card .genre{position:static;font-size:16px;line-height:20px}
+.r-card p{position:static;width:auto;font-size:15px;line-height:21px}
+.r-card .badge{position:static;order:-1;align-self:flex-start;margin-bottom:4px;font-size:14px;padding:6px 12px}
+.r-card .badge.dev{padding:5px 11px}
+
+/* ---------------- JOIN ---------------- */
+#page-join > *{order:10}
+#page-join .back-btn{order:1;align-self:flex-start;width:auto;height:40px;padding:0 16px;font-size:21px}
+#page-join .j-title{order:2;font-size:34px;line-height:38px;white-space:normal}
+#page-join .j-sub{order:3;font-size:14px;line-height:20px;white-space:normal}
+#page-join .j-tabs{order:4;width:100%;height:52px;padding:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y}
+.j-tabs::-webkit-scrollbar{display:none}
+.j-tab{flex:none;padding:0 16px;font-size:19px;line-height:42px}
+.j-tab-pill{top:5px;height:42px}
+#page-join .j-scroller{order:5;width:100%;height:auto;padding:4px 2px 8px;gap:16px;align-items:stretch;touch-action:pan-x pan-y}
+.j-scroller .j-card{width:min(78vw,330px);height:auto;min-height:300px;display:flex;flex-direction:column;gap:10px;padding:20px 18px 18px}
+.j-card > *{position:static !important}
+.j-card h3{max-width:none !important;font-size:26px;line-height:30px;white-space:normal}
+.j-card .badge.open,.j-card .badge.closed{align-self:flex-start;font-size:14px;padding:6px 8px}
+.j-card p{width:auto;white-space:normal;font-size:19px;line-height:25px;letter-spacing:-.03em}
+.j-card em{font-size:18px}
+.j-card button{margin-top:auto;width:100%;height:44px;font-size:20px}
+.j-divider{height:auto;align-self:stretch;width:52px;margin:0 -6px}
+.j-divider span{font-size:17px;letter-spacing:4px}
+#page-join .j-form{order:6;width:100%;height:auto;padding:18px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.j-form > *{position:static !important;left:auto !important;top:auto !important;width:100% !important}
+.j-form h3{height:auto}
+.j-form input{height:48px;font-size:16px;padding:0 12px}
+.j-form button{height:50px;font-size:20px}
+.j-msg{min-height:18px}
+
+/* ---------------- Admin, sign-in, misc ---------------- */
+.admin-panel{touch-action:pan-y}
+.admin-wrap{padding:18px 14px 50px}
+.admin-head{flex-wrap:wrap;gap:8px}
+.admin-head h2{width:100%;font-size:30px}
+.admin-tabs button{padding:9px 10px;font-size:14px}
+.admin-bar input{min-width:0;width:100%}
+.admin-btn{right:12px;bottom:12px}
+.auth-btn{top:auto;bottom:14px;left:12px;right:auto}

@@ -1,10 +1,4 @@
-/* ============================================================
-   Interactive particle background
-   - drifting dust, specks and soft bokeh discs, layered by depth
-   - DRAG anywhere (not on inputs/buttons/links) to pan the whole field;
-     it keeps its momentum when you let go (closer particles move more = parallax)
-   - hovering pushes nearby particles away; dragging drags nearby ones along
-   ============================================================ */
+
 (function () {
   const canvas = document.getElementById('bg');
   const ctx = canvas.getContext('2d');
@@ -60,51 +54,12 @@
 
   /* -------- floating game icons (set SHOW_ICONS to false to turn them off) -------- */
   const SHOW_ICONS = true;
-  const ICON_COUNT = 22;          // how many icons float around (at 1080p)
-  // what floats around:  'games'   = the game icons from games.js (each game's `icon` image)
-  //                      'symbols' = the little outline symbols (gamepad, sword, heart...)
-  //                      'mix'     = both
-  const ICON_MODE = 'games';
-  const GAME_ICON_COUNT = 12;     // how many when ICON_MODE is 'games' (the pictures are bigger, so fewer)
-
-  // simple outline icons drawn on a 24x24 grid: strokes (path strings) + optional circles [cx, cy, r]
-  const ICON_DEFS = {
-    gamepad: { d: ['M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.2a2.2 2.2 0 0 1-3.7.9L15 15H9l-2.2 3a2.2 2.2 0 0 1-3.7-.9l-1-4.2A4 4 0 0 1 6 8z', 'M8 10.5v3M6.5 12h3'], c: [[15.6, 11, 0.9], [17.8, 13.2, 0.9]] },
-    sword: { d: ['M19.5 4.5L10 14', 'M7.5 11.5l5 5', 'M9 15l-4 4'], c: [[4.2, 19.8, 1.2]] },
-    heart: { d: ['M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.4-7 10-7 10z'] },
-    star: { d: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'] },
-    dice: { d: ['M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z'], c: [[8.5, 8.5, 1], [15.5, 8.5, 1], [12, 12, 1], [8.5, 15.5, 1], [15.5, 15.5, 1]] },
-    crown: { d: ['M3.5 18.5l-1-10 5.5 4.5L12 6l4 7 5.5-4.5-1 10z', 'M4 21h16'] },
-    shield: { d: ['M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z', 'M12 7v10'] },
-    skull: { d: ['M12 3a7 7 0 0 0-7 7c0 2.4 1.2 4 3 5v3h8v-3c1.8-1 3-2.6 3-5a7 7 0 0 0-7-7z', 'M10.5 18v-2.5M13.5 18v-2.5'], c: [[9, 10.5, 1.6], [15, 10.5, 1.6]] },
-    potion: { d: ['M10 3h4', 'M10.5 3v5L5.5 17.5A2.5 2.5 0 0 0 7.7 21h8.6a2.5 2.5 0 0 0 2.2-3.5L13.5 8V3', 'M8 15h8'] },
-    coin: { d: ['M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4'], c: [[12, 12, 8.5]] },
-    trophy: { d: ['M8 4h8v6a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 14v4', 'M8.5 20.5h7'] },
-    gem: { d: ['M6 4h12l4 5-10 12L2 9z', 'M2 9h20', 'M9 4l-2 5 5 12', 'M15 4l2 5-5 12'] },
-    headset: { d: ['M4 14v-2a8 8 0 0 1 16 0v2', 'M4 14h3v5H4z', 'M17 14h3v5h-3z'] },
-    ghost: { d: ['M5 20V11a7 7 0 0 1 14 0v9l-2.5-2-2 2-2.5-2-2.5 2-2-2z'], c: [[9.5, 11, 1.1], [14.5, 11, 1.1]] }
-  };
-  const ICON_NAMES = Object.keys(ICON_DEFS);
-  const iconSprites = {};
-  (function buildIcons() {
-    ICON_NAMES.forEach((name) => {
-      const def = ICON_DEFS[name];
-      const c = document.createElement('canvas');
-      c.width = c.height = 128;
-      const x = c.getContext('2d');
-      x.scale(128 / 24, 128 / 24);
-      x.lineWidth = 1.5; x.lineJoin = 'round'; x.lineCap = 'round';
-      x.strokeStyle = '#fff'; x.fillStyle = 'rgba(255,255,255,0.10)';
-      def.d.forEach((d) => { const path = new Path2D(d); x.fill(path); x.stroke(path); });
-      (def.c || []).forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.stroke(); });
-      iconSprites[name] = c;
-    });
-  })();
+  const GAME_ICON_COUNT = 12;     // how many game pictures float around (at 1080p)
 
   // the game icons: pulled from games.js, turned into small rounded thumbnails
   const gameSprites = [];                       // [{ c: canvas, w, h }]
   (function loadGameSprites() {
-    if (!SHOW_ICONS || ICON_MODE === 'symbols') return;
+    if (!SHOW_ICONS) return;
     const list = [];
     (window.SSE_GAMES || []).forEach((g) => { if (g && g.icon && !list.includes(g.icon)) list.push(g.icon); });
     if (!list.length) list.push('assets/game-icon.png');
@@ -134,7 +89,9 @@
   }
 
   function build() {
-    const area = (W * H) / (1920 * 1080);
+    // small screens keep a denser sky than their size alone would give
+    const area = Math.max((W * H) / (1920 * 1080), 0.45);
+    const small = Math.min(1, Math.max(0.55, W / 1100));   // shrink the floating icons on phones
     dust = []; specks = []; bokeh = []; gameIcons = [];
 
     // fine dust: ~1400 at 1080p, weighted towards the bright cloud
@@ -171,20 +128,19 @@
 
     // floating game icons (same drift / parallax / drag / hover rules as the particles)
     if (SHOW_ICONS) {
-      const nIcons = Math.round((ICON_MODE === 'games' ? GAME_ICON_COUNT : ICON_COUNT) * area);
+      const nIcons = Math.round(GAME_ICON_COUNT * area);
       for (let i = 0; i < nIcons; i++) {
         const z = rand(0.5, 1.2);
         const base = rand(-0.35, 0.35);
-        const kind = ICON_MODE === 'games' ? 'game' : ICON_MODE === 'symbols' ? 'symbol' : (i % 2 ? 'game' : 'symbol');
         gameIcons.push({
-          x: Math.random() * W, y: Math.random() * H, z, kind, gi: i,
-          name: ICON_NAMES[i % ICON_NAMES.length],
-          size: (kind === 'game' ? rand(70, 120) : rand(46, 88)) * (0.7 + z * 0.4),
-          a: kind === 'game' ? rand(0.28, 0.5) : rand(0.30, 0.55),
+          x: Math.random() * W, y: Math.random() * H, z, gi: i,
+          size: rand(70, 120) * (0.7 + z * 0.4) * small,
+          a: rand(0.28, 0.5),
           vx: rand(-9, 9), vy: rand(-10, 5),
           ph: Math.random() * 6.28,
           rot: rand(-0.6, 0.6), spin: base, base,
-          px: 0, py: 0
+          px: 0, py: 0,
+          held: false, thrown: false, lvx: 0, lvy: 0, hvx: 0, hvy: 0, sc: 1   // throwing: held / thrown / launch velocity / hold velocity / scale
         });
       }
     }
@@ -206,7 +162,7 @@
   }
 
   /* -------- physics -------- */
-  function step(p, dt, t, margin, wobble) {
+  function step(p, dt, t, margin, wobble, keep) {
     // drift + the global dragged field (deeper particles follow it more -> parallax)
     const dtt = reduce ? dt * 0.3 : dt;
     p.x += (p.vx + Math.sin(t * 0.00025 * wobble + p.ph) * 4) * p.z * dtt + gv.x * p.z * dt;
@@ -235,7 +191,8 @@
     const damp = Math.exp(-dt * 2.2);
     p.px *= damp; p.py *= damp;
 
-    // wrap around the viewport
+    // wrap around the viewport (thrown icons pass keep = true and never wrap)
+    if (keep) return;
     if (p.x < -margin) p.x += W + margin * 2; else if (p.x > W + margin) p.x -= W + margin * 2;
     if (p.y < -margin) p.y += H + margin * 2; else if (p.y > H + margin) p.y -= H + margin * 2;
   }
@@ -287,28 +244,50 @@
     // game icons
     for (let i = 0; i < gameIcons.length; i++) {
       const p = gameIcons[i];
-      step(p, dt, now, p.size, 0.8);
-      // spin: shoved by the pointer / dragged field, then eases back to its own slow spin
-      p.spin += (p.px * 0.006 + gv.x * 0.00006 * p.z) * dt * 60;
-      p.spin += (p.base - p.spin) * (1 - Math.exp(-dt * 1.2));
+      if (p.held) {
+        // being held: it stops drifting and glides smoothly to the cursor
+        const tx = pointer.x + hold.ox, ty = pointer.y + hold.oy;
+        const k = 1 - Math.exp(-dt * THROW.follow);
+        const nx = p.x + (tx - p.x) * k, ny = p.y + (ty - p.y) * k;
+        const ivx = (nx - p.x) / Math.max(dt, 0.001), ivy = (ny - p.y) / Math.max(dt, 0.001);
+        p.hvx += (ivx - p.hvx) * 0.3; p.hvy += (ivy - p.hvy) * 0.3;     // how fast you're moving it
+        p.x = nx; p.y = ny; p.px = p.py = 0; p.lvx = p.lvy = 0;
+        p.spin += (p.hvx * 0.0016 - p.spin) * (1 - Math.exp(-dt * 6));  // tilts as you swing it
+      } else {
+        step(p, dt, now, p.size, 0.8, p.thrown);
+        // after a throw: keeps flying, slowly losing speed
+        if (p.lvx || p.lvy) {
+          p.x += p.lvx * dt; p.y += p.lvy * dt;
+          const f = Math.exp(-dt * THROW.friction);
+          p.lvx *= f; p.lvy *= f;
+          if (Math.abs(p.lvx) + Math.abs(p.lvy) < 6) p.lvx = p.lvy = 0;
+        }
+        // spin: shoved by the pointer / dragged field, then eases back to its own slow spin
+        p.spin += (p.px * 0.006 + gv.x * 0.00006 * p.z) * dt * 60;
+        p.spin += (p.base - p.spin) * (1 - Math.exp(-dt * 1.2));
+      }
+      // a thrown icon can fly far off the screen. It never wraps back or bounces, it just stays out
+      // there, and dragging the background carries it back into view. (It stops at a far limit.)
+      if (p.thrown) {
+        const lx = -W * 0.75, hx = W * 1.75, ly = -H * 0.75, hy = H * 1.75;
+        if (p.x < lx) { p.x = lx; p.lvx = 0; } else if (p.x > hx) { p.x = hx; p.lvx = 0; }
+        if (p.y < ly) { p.y = ly; p.lvy = 0; } else if (p.y > hy) { p.y = hy; p.lvy = 0; }
+      }
       p.spin = Math.max(-7, Math.min(7, p.spin));
       p.rot += p.spin * dt;
-      // glow a little when the pointer is close
-      let boost = 0;
-      if (pointer.active) {
+      p.sc += ((p.held ? 1.1 : 1) - p.sc) * (1 - Math.exp(-dt * 12));
+      // glow a little when the pointer is close (and a lot while held)
+      let boost = p.held ? 0.55 : 0;
+      if (!p.held && pointer.active) {
         const dx = p.x - pointer.x, dy = p.y - pointer.y, d = Math.sqrt(dx * dx + dy * dy);
         if (d < 170) boost = (1 - d / 170) * 0.45;
       }
-      const bob = 0.9 + 0.1 * Math.sin(now * 0.0012 + p.ph);
+      const bob = p.held ? 1 : 0.9 + 0.1 * Math.sin(now * 0.0012 + p.ph);
       ctx.globalAlpha = Math.min(1, (p.a + boost) * bob);
       const cs = Math.cos(p.rot) * DPR, sn = Math.sin(p.rot) * DPR;
       ctx.setTransform(cs, sn, -sn, cs, p.x * DPR, p.y * DPR);
-      if (p.kind === 'game') {
-        const sp = gameSprites.length ? gameSprites[p.gi % gameSprites.length] : null;
-        if (sp) { const w = p.size, h = p.size * sp.h / sp.w; ctx.drawImage(sp.c, -w / 2, -h / 2, w, h); }
-      } else {
-        ctx.drawImage(iconSprites[p.name], -p.size / 2, -p.size / 2, p.size, p.size);
-      }
+      const sp = gameSprites.length ? gameSprites[p.gi % gameSprites.length] : null;
+      if (sp) { const w = p.size * p.sc, h = p.size * p.sc * sp.h / sp.w; ctx.drawImage(sp.c, -w / 2, -h / 2, w, h); }
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
@@ -361,8 +340,49 @@
   /* -------- input -------- */
   const NO_DRAG = 'input,textarea,select,button,a,label,[data-nodrag]';
 
+  /* ---- grab & throw the floating game icons ----
+     Press on an icon: it stops drifting and glides to your cursor.
+     Move the mouse to swing it around. Let go while moving and it launches that way,
+     then slowly loses speed. Tweak the feel with the THROW numbers. */
+  const THROW = {
+    follow: 14,        // how quickly the icon catches up to the cursor (higher = snappier)
+    friction: 0.55,    // how fast a thrown icon slows down (lower = flies farther)
+    max: 3200,         // top launch speed (px per second)
+    boost: 1.15        // multiplies your throw (1 = exactly your speed)
+  };
+  let held = null;
+  const hold = { ox: 0, oy: 0 };
+
+  function iconAt(x, y) {
+    let best = null, bd = 1e9;
+    for (let i = 0; i < gameIcons.length; i++) {
+      const p = gameIcons[i];
+      const dx = p.x - x, dy = p.y - y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < p.size * 0.55 && d < bd) { best = p; bd = d; }   // closest icon under the cursor
+    }
+    return best;
+  }
+  function dropIcon() {
+    if (!held) return;
+    const f = THROW.boost, m = THROW.max;
+    held.lvx = Math.max(-m, Math.min(m, held.hvx * f));
+    held.lvy = Math.max(-m, Math.min(m, held.hvy * f));
+    held.spin += held.lvx * 0.0008;
+    if (Math.abs(held.lvx) + Math.abs(held.lvy) > 150) { held.thrown = true; held.vx *= 0.15; held.vy *= 0.15; }   // a real throw: it can leave the screen (and stays out there)
+    held.held = false; held = null;
+    document.body.classList.remove('icon-holding');
+  }
+
   window.addEventListener('pointerdown', (e) => {
     if (e.target.closest(NO_DRAG)) return;
+    const hit = iconAt(e.clientX, e.clientY);
+    if (hit) {
+      held = hit; hit.held = true; hit.hvx = hit.hvy = 0; hit.lvx = hit.lvy = 0; hit.px = hit.py = 0;
+      hold.ox = hit.x - e.clientX; hold.oy = hit.y - e.clientY;
+      pointer.active = true; pointer.x = e.clientX; pointer.y = e.clientY;
+      document.body.classList.add('icon-holding');
+      return;                                   // grabbing an icon does not drag the whole field
+    }
     pointer.down = true; pointer.active = true;
     pointer.x = pointer.lx = e.clientX; pointer.y = pointer.ly = e.clientY; pointer.t = performance.now();
     document.body.classList.add('dragging');
@@ -370,6 +390,10 @@
   window.addEventListener('pointermove', (e) => {
     pointer.active = true;
     pointer.x = e.clientX; pointer.y = e.clientY;
+    if (!held && e.pointerType !== 'touch') {
+      const over = !!iconAt(e.clientX, e.clientY) && !e.target.closest(NO_DRAG);
+      document.body.classList.toggle('icon-hover', over);       // shows the grab hand
+    }
     if (pointer.down) {
       const now = performance.now();
       const dt = Math.max((now - pointer.t) / 1000, 0.008);
@@ -381,11 +405,13 @@
     }
   });
   function release() {
+    dropIcon();
     if (!pointer.down) return;
     pointer.down = false;
     document.body.classList.remove('dragging');
   }
   window.addEventListener('pointerup', release);
+  window.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') pointer.active = false; });   // no hover on touch screens
   window.addEventListener('pointercancel', release);
   window.addEventListener('blur', release);
   document.addEventListener('pointerleave', () => { pointer.active = false; release(); });
@@ -393,7 +419,8 @@
 
   // public: give the field a little push (used on page transitions)
   window.SSEBackground = {
-    nudge(x = rand(-380, 380), y = rand(-160, 160)) { gv.x += x; gv.y += y; }
+    nudge(x = rand(-380, 380), y = rand(-160, 160)) { gv.x += x; gv.y += y; },
+    icons: () => gameIcons
   };
 
   resize();

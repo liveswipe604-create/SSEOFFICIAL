@@ -33,9 +33,15 @@ window.SSE_ROLES = [
   { group: 'Art', title: 'Texture & Material Artist', status: 'open', desc: 'Craft textures and materials that give surfaces\ndetail, realism and style' },
   { group: 'Art', title: 'VFX / FX Artist', status: 'open', desc: 'Make explosions, magic, weather and impacts that\nsell every hit and spell' },
   { group: 'Art', title: 'Technical Artist', status: 'open', desc: 'Connect art and engineering: shaders, rigs, pipelines\nand performance for our assets' },
+  { group: 'Art', title: 'Lighting Artist', status: 'open', desc: 'Set the mood and tone of every scene with lighting\nthat guides players and sells the world' },
+  { group: 'Art', title: 'UI / Icon Artist', status: 'open', desc: 'Design menus, HUDs, icons and logos that look\ngreat and are easy to read at a glance'},
 
   /* ---- Audio ---- */
   { group: 'Audio', title: 'Composer', status: 'open', desc: 'Write original music and themes that set the\nemotion and energy of our games' },
+  { group: 'Audio', title: 'Sound Designer', status: 'open', desc: 'Create impacts, footsteps, ambience and effects\nthat make every action feel satisfying' },
+  { group: 'Audio', title: 'Voice Actor', status: 'open', desc: 'Bring our characters to life with recorded\nlines, grunts, shouts and narration' },
+  { group: 'Audio', title: 'Audio Implementer', status: 'open', desc: 'Set up and mix sounds in-game so music and\neffects react to what the player does' },
+  { group: 'Audio', title: 'Foley Artist', status: 'open', desc: 'Record real-world sounds like cloth, steps and\nprops to give our games a natural feel' },
 
   /* ---- QA ---- */
   { group: 'QA', title: 'QA Tester', status: 'open', desc: 'Play, break and report bugs so every release ships\npolished and ready for players' },

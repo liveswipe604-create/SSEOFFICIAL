@@ -426,7 +426,7 @@ body.admin-open .admin-btn{display:none}
 .a-link:hover{text-decoration:underline}
 .a-host{margin-left:10px;color:#6d6e76;font-size:14px}
 .a-nolink{color:#ff9b9b;font-size:14px;word-break:break-all}
-.a-why{margin:10px 0 0;color:#b6b8c2;font-size:16px;line-height:1.45;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.a-why{margin:10px 0 0;color:#b6b8c2;font-size:16px;line-height:1.45;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
 .a-why.open{display:block;overflow:visible}
 .a-side{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 .a-status{border-radius:999px;padding:5px 12px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;background:#26262c;color:#aaa}
@@ -444,3 +444,5 @@ body.admin-open .admin-btn{display:none}
 .a-btn.no{background:#a83b46}
 .a-btn.ghost{background:#26262c;color:#c9cad1}
 @media (max-width:900px){.a-card{grid-template-columns:1fr}.a-side{align-items:flex-start}.a-acts{justify-content:flex-start}}
+body.icon-hover{cursor:grab}
+body.icon-holding,body.icon-holding *{cursor:grabbing !important;user-select:none}

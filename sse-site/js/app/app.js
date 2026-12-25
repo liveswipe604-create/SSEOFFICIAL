@@ -1,19 +1,21 @@
-/* ============================================================
-   SSE site — stage scaling, hash routing, page transitions and
-   everything that is generated from js/games.js
-   ============================================================ */
+
 (function () {
   const stage = document.getElementById('stage');
   const GAMES = window.SSE_GAMES || [];
   const gameById = (id) => GAMES.find((g) => g.id === id);
 
   /* ---------- scale the 1920x1080 stage to fit the window ---------- */
-  function fit() {
-    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-    stage.style.transform = `translate(${-960 * s}px, ${-540 * s}px) scale(${s})`;
-  }
-  window.addEventListener('resize', fit);
-  fit();
+  const mobileMQ = window.matchMedia('(max-width: 820px), (max-height: 480px)');
+function fit() {
+  const mobile = mobileMQ.matches;
+  document.documentElement.classList.toggle('is-mobile', mobile);
+  if (mobile) { stage.style.transform = ''; return; }   // phones: normal scrolling pages
+  const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  stage.style.transform = `translate(${-960 * s}px, ${-540 * s}px) scale(${s})`;
+}
+window.addEventListener('resize', fit);
+if (mobileMQ.addEventListener) mobileMQ.addEventListener('change', fit);
+fit();
 
   /* ---------- tiny DOM helper (uses textContent, so game text can never inject HTML) ---------- */
   function h(tag, cls, text, attrs) {
@@ -435,6 +437,9 @@
     });
     placePill(!instant && !first);
     const t = groups[idx].tab;
+    if (document.documentElement.classList.contains('is-mobile') && tabsBox.scrollWidth > tabsBox.clientWidth) {
+  tabsBox.scrollTo({ left: t.offsetLeft - (tabsBox.clientWidth - t.offsetWidth) / 2, behavior: instant ? 'auto' : 'smooth' });
+}
     if (!instant && !first) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
   }
   function updateActive(instant) {
@@ -494,6 +499,7 @@
   // (works anywhere on the Join page, except while the mouse is over a text box)
   window.addEventListener('wheel', (e) => {
     if (!current || current.name !== 'join') return;
+    if (document.documentElement.classList.contains('is-mobile')) return;
     if (e.target.closest('input, textarea, #admin-panel, .auth-modal')) return;
     const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (!d) return;
@@ -506,7 +512,7 @@
   (function dragScroll() {
     let down = false, startX = 0, startL = 0, moved = 0;
     rolesBox.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button')) return;
+      if (e.pointerType === 'touch' || e.button !== 0 || e.target.closest('button')) return;
       down = true; moved = 0; dragMoved = false; startX = e.clientX; startL = rolesBox.scrollLeft;
     });
     window.addEventListener('pointermove', (e) => {
